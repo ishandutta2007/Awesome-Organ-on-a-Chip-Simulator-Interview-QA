@@ -1,0 +1,55 @@
+# Topic 05: Model Calibration, Validation & Uncertainty Quantification
+
+## Overview
+Parameter estimation methodology, sensitivity analysis, identifiability, and the credibility assessment framework for establishing appropriate trust in OoC-derived computational models.
+
+---
+
+### Q1: Walk through a rigorous parameter estimation and identifiability analysis workflow for calibrating a mechanistic OoC model against experimental data.
+
+**A:**
+**Workflow:**
+1. **Structural identifiability analysis (before any data collection/fitting):** Given the model's mathematical structure, determine analytically or via established computational methods (e.g., differential algebra approaches, or profile likelihood-based methods) whether the parameters are theoretically distinguishable from the available/planned measurement outputs — some model structures have parameters that are fundamentally non-identifiable (multiple parameter combinations produce identical model output) regardless of data quality/quantity, a structural issue that must be resolved through model reformulation or additional measurement types, not through more data collection
+2. **Practical identifiability/sensitivity analysis:** Even structurally identifiable parameters may be practically difficult to estimate precisely given realistic data noise levels and typical OoC experimental sample sizes — sensitivity analysis (e.g., computing the model output's sensitivity to each parameter, or profile likelihood confidence interval width) identifies which parameters are well-constrained by available data versus which carry substantial residual uncertainty even after fitting
+3. **Parameter estimation using appropriate statistical methods:** Nonlinear least squares (for a straightforward point-estimate with approximate confidence intervals) or Bayesian methods (e.g., Markov Chain Monte Carlo, providing full posterior parameter distributions capturing correlation structure between parameters, at higher computational cost) — the choice depends on the model's complexity, computational cost per simulation, and whether downstream uncertainty propagation (Q2) requires full posterior distributions rather than just point estimates with marginal confidence intervals
+4. **Residual analysis and goodness-of-fit assessment beyond a single aggregate metric:** Examining residual patterns (are errors randomly distributed, or do they show systematic structure suggesting model misspecification — e.g., consistent under-prediction at high concentrations suggesting an unmodeled saturable process) provides diagnostic information that a single R² or aggregate error metric obscures, directly relevant to the README's quick-start example of diagnosing poor generalization
+5. **Reporting calibrated parameters with their associated uncertainty, always:** A calibrated parameter value without an accompanying uncertainty characterization (confidence/credible interval) is an incomplete and potentially misleading deliverable — downstream users of the model (e.g., a QSP model incorporating this chip model's parameters, Topic 04) need this uncertainty information to appropriately propagate it forward rather than treating a point estimate as exact
+
+### Q2: Explain the difference between sensitivity analysis and uncertainty quantification, and how you would apply both to assess whether an OoC model's predictions are trustworthy enough to inform a specific drug development decision.
+
+**A:**
+**Sensitivity analysis:** Characterizes how much model output changes in response to changes in input parameters — answering "which parameters matter most for this prediction?" Can be local (perturbation around a nominal parameter set, e.g., partial derivatives) or global (exploring the full parameter space, e.g., Sobol indices or Morris screening methods) — global methods are generally preferred for nonlinear biological models where local sensitivity at one parameter set may not represent behavior across the broader plausible parameter range.
+
+**Uncertainty quantification (UQ):** Characterizes how uncertainty in input parameters (from calibration uncertainty, Q1) propagates to uncertainty in model predictions — answering "given what we don't know precisely about the parameters, how confident can we be in this specific prediction?" Typically implemented via Monte Carlo propagation (sampling from the parameter uncertainty distributions and running the model many times to build an output uncertainty distribution) or, for computationally expensive models, more efficient methods like polynomial chaos expansion or Gaussian process-based surrogate approaches.
+
+**Applying both to a decision-relevance assessment:**
+1. **Use sensitivity analysis to identify which parameters' uncertainty actually matters for the specific prediction of interest:** If a prediction is highly sensitive to a poorly-constrained parameter (per the identifiability analysis in Q1), this is a red flag requiring either additional targeted experimental data collection (Topic 07) to better constrain that specific parameter, or explicit acknowledgment that the prediction carries substantial irreducible uncertainty given current data — conversely, if the prediction is insensitive to a poorly-constrained parameter, that parameter's uncertainty is less concerning for this specific application
+2. **Use UQ to generate a prediction interval, not just a point prediction, for the decision-relevant output:** Rather than reporting "the model predicts X," report "the model predicts X with a 90% credible interval of [X_low, X_high]" — this framing is essential for appropriate decision-making, since a wide uncertainty interval spanning both "safe" and "concerning" outcomes conveys fundamentally different decision-relevant information than a narrow interval, even if both have the same point estimate
+3. **Match the required prediction precision to the specific decision being made:** A go/no-go screening decision (e.g., "is this compound's hepatotoxicity risk high enough to deprioritize") may tolerate substantial uncertainty and still be decision-useful if the uncertainty interval doesn't span the decision threshold; a precise dose-selection decision requires substantially tighter uncertainty bounds — the simulator should explicitly communicate whether the current model's uncertainty is adequate for the specific decision context being asked of it, rather than presenting a single "the model works" or "the model doesn't work" verdict independent of the specific use case
+
+### Q3: What does "model credibility" mean in a regulatory science context (e.g., following frameworks like ASME V&V 40 or FDA's model credibility guidance), and how would you build a credibility assessment for an OoC-informed model intended to support a regulatory submission?
+
+**A:** Model credibility frameworks (e.g., ASME V&V 40, developed initially for medical device computational modeling and increasingly referenced/adapted for broader computational model regulatory contexts) establish that the required rigor of model verification and validation should be proportionate to both the model's influence on the decision being made and the consequence of that decision being wrong — not a fixed, one-size-fits-all validation bar applied identically regardless of context.
+
+**Building a credibility assessment:**
+1. **Define the "context of use" precisely:** What specific question is the model being used to answer, and what decision will be made based on its output? A model used for early internal compound prioritization has a very different required credibility bar than one submitted to support a specific regulatory claim (e.g., supporting a NAMs-based argument for reduced animal testing, Topic 08) — the credibility assessment must be scoped to this specific context of use, not treated as an abstract, context-independent property of "the model" in general
+2. **Assess model risk (influence × consequence):** "Influence" characterizes how much the model output drives the actual decision (versus being one of many inputs alongside substantial independent evidence) and "consequence" characterizes the severity of harm if the model is wrong and this isn't caught through other means — higher influence and higher consequence together justify (and require) more rigorous verification/validation investment
+3. **Document verification (does the model solve its underlying equations correctly) separately from validation (does the model's output match reality) as distinct credibility questions:** Verification (e.g., numerical solver convergence testing, code verification against known analytical solutions for simplified cases) establishes the model is correctly implementing its intended mathematical structure; validation (comparison against experimental/clinical data, Topics 03-04) establishes that mathematical structure adequately represents the real biological system — both are necessary, and conflating them (e.g., treating a numerically well-converged solution as automatically "validated") is a common credibility assessment error
+4. **Explicitly characterize applicability domain limits:** A credibility assessment should explicitly state the range of conditions (compound classes, concentration ranges, biological contexts) over which the model's validation evidence actually supports its use, rather than implying unlimited generalizability — this directly connects to the README's quick-start scenario, where the model's demonstrated validity for one clearance mechanism class doesn't automatically extend to a different mechanism without additional validation
+
+### Q4–Q15: (Representative additional topics)
+- Cross-validation strategies appropriate for typically small OoC experimental datasets
+- Bayesian model comparison/selection methods for choosing between competing model structures
+- Handling systematic (not just random) measurement error/bias in OoC experimental readouts
+- Model verification testing methodology (code verification, solution verification)
+- Version control and reproducibility practices for calibrated model parameter sets over a model's lifecycle
+- Building living/updatable models that incorporate new validation data over time without full re-development
+- Communicating model uncertainty effectively to non-modeling stakeholders (biologists, decision-makers)
+- Benchmark/reference dataset development for standardized OoC model validation across the field
+- Distinguishing aleatory (irreducible biological variability) from epistemic (reducible, knowledge-limited) uncertainty
+- Validation strategy differences for mechanistic vs. machine-learning-based OoC models
+
+---
+
+## Summary
+Rigorous calibration, sensitivity analysis, and uncertainty quantification — culminating in a context-of-use-appropriate credibility assessment — distinguish a trustworthy OoC computational model from an uncalibrated curve-fitting exercise; the simulator's core professional discipline is matching validation rigor to the actual decision stakes of each specific model application.
