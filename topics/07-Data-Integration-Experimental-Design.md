@@ -1,0 +1,45 @@
+# Topic 07: Data Integration & Experimental Design
+
+## Overview
+The wet-lab/dry-lab feedback loop, sensor/assay data characteristics, and active/optimal experimental design for maximizing the informativeness of typically resource-constrained OoC experiments.
+
+---
+
+### Q1: OoC experiments are typically far more resource- and time-intensive than simpler in vitro assays, meaning experimental data is scarce relative to typical machine learning or even conventional PK/PD modeling contexts. How does this scarcity shape your approach to model development and experimental design?
+
+**A:**
+**Implications for model development:**
+1. **Favor mechanistic model structure over flexible/data-hungry approaches as the default:** Given data scarcity, a well-justified mechanistic model (Topic 03) incorporating known biochemical/physiological structure requires far less data to calibrate reliably than a flexible, structure-agnostic model (e.g., a large neural network) attempting to learn the same relationship purely from data — mechanistic structure functions as a strong, scientifically-justified prior that substantially reduces the effective data requirement, making it generally the more appropriate default choice for OoC modeling given realistic data constraints, with data-driven/ML approaches reserved for situations where mechanistic understanding is genuinely insufficient (Topic 03 Q1's ABM discussion) or as surrogate models for computationally (not data) expensive mechanistic simulations
+2. **Leverage all available prior information aggressively:** As discussed in Topic 03 Q2, literature values, conventional in vitro assay data, and related compound/condition data should all be incorporated (e.g., via Bayesian priors) rather than calibrating each new OoC model from a blank slate — this is a deliberate strategy for extracting maximum value from limited new experimental data by combining it with all relevant existing knowledge
+3. **Explicit parsimony discipline, revisited from Topic 03:** Given data scarcity, the temptation to add model complexity/flexibility to improve training-data fit must be actively resisted unless genuinely justified by mechanistic understanding, since added flexibility without correspondingly more data increases overfitting risk (directly connecting to the README's quick-start diagnostic scenario) — data scarcity makes this discipline more, not less, important than in data-rich contexts
+
+**Implications for experimental design:**
+1. **Prioritize optimal experimental design (OED) methodology over convenience-driven experiment planning:** Rather than running whatever experiments are easiest or most intuitive to a bench scientist, formal optimal experimental design approaches (e.g., D-optimal design, or more advanced Bayesian OED methods) can identify which specific experimental conditions (concentrations, timepoints, compound combinations) will most efficiently reduce parameter uncertainty (Topic 05) for a given, limited experimental budget — this requires the simulator's active involvement in experimental planning, not passive receipt of data from experiments planned without modeling input
+2. **Sequential/adaptive experimental design where feasible:** Rather than planning an entire experimental campaign upfront, an adaptive approach — running an initial smaller experiment, updating the model/parameter uncertainty estimates, then using this updated understanding to design the next experimental round targeting the most informative remaining measurements — can substantially improve overall data efficiency compared to a fully pre-specified experimental plan, though this requires tighter simulator-experimentalist collaboration timelines than a traditional sequential handoff model
+3. **Explicit cost-benefit framing when advocating for specific experiments:** Since OoC experiments are expensive, the simulator should be able to articulate concretely what specific modeling/decision-making benefit a proposed experiment provides (e.g., "this specific experimental condition would reduce our uncertainty on this specific parameter by approximately X, which matters because our current prediction's uncertainty is dominated by this parameter") rather than requesting additional data in vague, general terms that make it difficult for experimental teams and leadership to prioritize against competing experimental demands
+
+### Q2: How do you handle integrating heterogeneous data types from a single OoC experiment (e.g., simultaneous electrical impedance sensing, fluorescence imaging, and endpoint LC-MS/MS metabolite quantification) into a unified model calibration process?
+
+**A:**
+**Key considerations:**
+1. **Characterize each data type's specific noise structure and relationship to the underlying model state, rather than treating all data as equivalent:** Electrical impedance data (often continuous, high-frequency, providing real-time barrier function readout) has fundamentally different noise characteristics, temporal resolution, and relationship to model state variables than endpoint LC-MS/MS data (typically sparse timepoints, but directly quantitative for specific compound concentrations) — a unified calibration approach must appropriately weight/model each data stream's specific measurement error structure (e.g., via an appropriately specified likelihood function for each data type in a formal statistical calibration framework) rather than naively combining them with equal implicit weighting
+2. **Explicit mapping from each measured signal to the corresponding model state/observable:** Some sensor data (e.g., fluorescence intensity from a reporter construct) may only be an indirect proxy for the actual model state of interest (e.g., intracellular signaling activity), requiring an explicit, justified observation model (a function mapping true model state to expected sensor signal, potentially with its own additional parameters/uncertainty) rather than treating the raw sensor signal as if it directly equals the model state — conflating a proxy measurement with the underlying quantity it's meant to represent is a common and consequential modeling error
+3. **Joint (simultaneous) rather than sequential calibration where data streams inform shared underlying parameters:** If multiple data types (e.g., impedance-based barrier function and fluorescence-based cell viability) both depend on shared underlying model parameters, jointly calibrating against all data streams simultaneously (rather than calibrating sequentially against one data type, then separately against another) generally provides more statistically efficient and consistent parameter estimates, though this requires more sophisticated statistical/computational calibration infrastructure (Topic 05, Topic 06) than simpler sequential approaches
+4. **Assessing data stream consistency as a model validation signal in its own right:** If a calibrated model, informed primarily by one data stream, produces predictions for a different, independently-measured data stream that are inconsistent with actual observations of that second data stream, this cross-data-type discrepancy is itself valuable diagnostic information (potentially indicating model misspecification, measurement issues with one of the data streams, or a genuine biological phenomenon not captured in either individual data stream's calibration) — the simulator should actively look for and investigate such cross-modality inconsistencies rather than only assessing model fit against whichever single data type was used for primary calibration
+
+### Q3–Q15: (Representative additional topics)
+- Optimal experimental design (OED) methodology details (D-optimal, Bayesian OED) and practical implementation
+- Real-time/streaming sensor data integration architecture for continuously-monitored OoC systems
+- Handling missing data and irregular sampling patterns common in resource-constrained OoC experiments
+- Image analysis and feature extraction pipelines for imaging-based OoC readouts
+- Batch effect identification and correction across multiple chip fabrication batches/experimental runs
+- Data standardization efforts and interoperability considerations across different OoC platforms/vendors
+- Statistical experimental design for comparing multiple candidate model structures, not just calibrating a single fixed structure
+- Managing calibration when different data types have vastly different acquisition costs/throughput
+- Active learning approaches for prioritizing which compounds/conditions to test next given current model uncertainty
+- Building trust and effective communication channels with wet-lab experimentalists regarding data quality/interpretation
+
+---
+
+## Summary
+Effective OoC modeling requires the simulator to be an active, informed partner in experimental design (not a passive data recipient), leveraging mechanistic structure and prior information to maximize the value extracted from inherently resource-constrained experiments, and rigorously handling the heterogeneous, multi-modal data typical of real OoC experimental campaigns.
