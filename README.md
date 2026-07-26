@@ -134,5 +134,4 @@ MIT License ⚖️ — see **[LICENSE](LICENSE)**.
 
 **Last Updated:** 📅 July 2026
 **Contributors:** 👥 1 (growing!)
-# Awesome-AI-Vaccine-Design-Engineer-Interview-QA
-# Awesome-AI-Vaccine-Design-Engineer-Interview-QA
+
